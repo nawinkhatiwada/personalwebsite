@@ -1,0 +1,44 @@
+---
+title: "Post template"
+description: "A draft that demonstrates every formatting option available to articles. Only visible in development — delete or replace it when you publish your first post."
+date: 2026-12-09
+category: notes
+tags: [template]
+draft: true
+---
+
+This is a **draft template**. It is only rendered in development (`npm run dev`) and is excluded from production builds, the sitemap and the RSS feed. Use it to preview how articles look, then delete it.
+
+## A section heading
+
+Paragraphs are set for long-form reading. Inline code looks like `StateFlow<UiState>`, and [links](/work) are underlined subtly.
+
+### A smaller heading
+
+- Unordered lists use quiet dash markers
+- …and keep a comfortable rhythm
+- between items
+
+1. Ordered lists
+2. Use monospaced numerals
+
+```kotlin title="FeedViewModel.kt"
+class FeedViewModel(
+    private val repository: FeedRepository,
+) : ViewModel() {
+
+    val state: StateFlow<FeedUiState> = repository.feed()
+        .map { items -> FeedUiState.Content(items) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FeedUiState.Loading)
+}
+```
+
+> A pull quote, set in the display serif.
+
+<Callout title="Callout">
+  Custom components can be used directly inside MDX.
+</Callout>
+
+| Column | Another column |
+| ------ | -------------- |
+| Tables | are supported  |

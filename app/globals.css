@@ -1,26 +1,250 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   Theme — driven by <html data-theme="light|dark">, set before paint by
+   components/theme/theme-script.tsx. Never by prefers-color-scheme directly,
+   so the user's explicit choice always wins.
+--------------------------------------------------------------------------- */
+@custom-variant dark (&:where(html[data-theme="dark"], html[data-theme="dark"] *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --bg: #f7f6f2;
+  --bg-elevated: #fdfcfa;
+  --bg-sunken: #efede7;
+  --fg: #151513;
+  --fg-muted: #4b4a46;
+  --fg-subtle: #6d6b65;
+  --line: #e3e0d8;
+  --line-strong: #cfcbc1;
+  --accent: #d2401f;
+  --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+  --selection: color-mix(in oklab, var(--accent) 22%, transparent);
+  --grain-opacity: 0.035;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e0e0d;
+  --bg-elevated: #151514;
+  --bg-sunken: #0a0a09;
+  --fg: #ecebe6;
+  --fg-muted: #b3b1aa;
+  --fg-subtle: #8b8983;
+  --line: #242422;
+  --line-strong: #353431;
+  --accent: #ff7556;
+  --grain-opacity: 0.05;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-bg-sunken: var(--bg-sunken);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@theme {
+  --breakpoint-xs: 30rem;
+  --animate-pulse-dot: pulse-dot 2.4s var(--ease-out-expo) infinite;
+
+  @keyframes pulse-dot {
+    0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 45%, transparent); }
+    70% { box-shadow: 0 0 0 8px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------------------------------------------------------------------------
+   Base
+--------------------------------------------------------------------------- */
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--fg);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 5.5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    background: var(--bg);
+  }
+
+  ::selection { background: var(--selection); color: var(--fg); }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+}
+
+/* Subtle paper grain — a single tiny SVG, no image request. */
+.grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Theme switch cross-fade via the View Transitions API. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------------------------------------------------------------------------
+   Utilities
+--------------------------------------------------------------------------- */
+@utility container-page {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) { padding-inline: 2.5rem; }
+}
+
+@utility meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  letter-spacing: 0.02em;
+  color: var(--fg-subtle);
+}
+
+@utility link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 400ms var(--ease-out-expo);
+  &:hover, &:focus-visible { background-size: 100% 1px; }
+}
+
+/* ---------------------------------------------------------------------------
+   Article typography — hand-tuned instead of a generic prose plugin.
+--------------------------------------------------------------------------- */
+.prose-article {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--fg-muted);
+}
+.prose-article > * + * { margin-top: 1.25em; }
+.prose-article :where(h2, h3, h4) {
+  color: var(--fg);
+  scroll-margin-top: 6rem;
+}
+.prose-article h2 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 2rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin-top: 2.25em;
+}
+.prose-article h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-top: 2em;
+}
+.prose-article strong { color: var(--fg); font-weight: 600; }
+.prose-article a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 200ms;
+}
+.prose-article a:hover { text-decoration-color: var(--accent); }
+.prose-article :where(ul, ol) { padding-left: 1.25em; }
+.prose-article ul { list-style: none; }
+.prose-article ul > li { position: relative; }
+.prose-article ul > li::before {
+  content: "";
+  position: absolute;
+  left: -1.1em;
+  top: 0.8em;
+  width: 0.45em;
+  height: 1px;
+  background: var(--fg-subtle);
+}
+.prose-article ol { list-style: decimal; }
+.prose-article ol > li::marker { color: var(--fg-subtle); font-family: var(--font-mono); font-size: 0.85em; }
+.prose-article li + li { margin-top: 0.4em; }
+.prose-article blockquote {
+  border-left: 1px solid var(--accent);
+  padding-left: 1.25em;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  line-height: 1.35;
+  color: var(--fg);
+}
+.prose-article hr { border: 0; border-top: 1px solid var(--line); margin-block: 3em; }
+.prose-article :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--line);
+  color: var(--fg);
+}
+.prose-article figure[data-rehype-pretty-code-figure] { margin-block: 1.75em; }
+.prose-article pre {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.7;
+  padding: 1.1rem 1.25rem;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--line);
+}
+.prose-article [data-rehype-pretty-code-title] {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--fg-subtle);
+  margin-bottom: 0.5rem;
+}
+/* Shiki dual themes */
+.prose-article pre code span { color: var(--shiki-light); }
+html[data-theme="dark"] .prose-article pre code span { color: var(--shiki-dark); }
+.prose-article table { width: 100%; font-size: 0.95rem; border-collapse: collapse; }
+.prose-article th, .prose-article td { text-align: left; padding: 0.6em 0.75em; border-bottom: 1px solid var(--line); }
+.prose-article th { color: var(--fg); font-weight: 600; }
+.prose-article img { border-radius: 10px; border: 1px solid var(--line); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
